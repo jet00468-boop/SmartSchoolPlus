@@ -1,0 +1,111 @@
+<div id="perm-demo-root" style="font-family: 'Segoe UI', 'Sarabun', sans-serif; max-width: 640px; margin: 0 auto; padding: 24px; color: #1f2933;">
+  <h2 style="margin: 0 0 4px; font-size: 20px;">🔐 ทดลอง Login และเช็คสิทธิ์ (Permission Matrix Demo)</h2>
+  <p style="margin: 0 0 20px; color: #52606d; font-size: 14px;">เปลี่ยนค่า <code>currentUser</code> ด้านล่าง (หรือกดปุ่มเปลี่ยน role) เพื่อดูว่าผู้ใช้แต่ละบทบาทเข้าถึงเมนูไหนได้บ้าง</p>
+
+  <div style="background:#0f172a; color:#e2e8f0; border-radius:10px; padding:16px; font-family: 'Consolas','Menlo',monospace; font-size:13px; overflow-x:auto; margin-bottom:20px;">
+<pre id="code-view" style="margin:0; white-space:pre-wrap;"></pre>
+  </div>
+
+  <div style="display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap;">
+    <button data-role="admin" class="role-btn">👑 Admin</button>
+    <button data-role="teacher" class="role-btn">🧑‍🏫 Teacher</button>
+    <button data-role="student" class="role-btn">🎓 Student</button>
+  </div>
+
+  <div id="result-box" style="border:1px solid #d9e2ec; border-radius:10px; padding:16px;">
+    <div style="font-size:14px; color:#52606d; margin-bottom:10px;">ผลการเช็คสิทธิ์สำหรับ <b id="role-label" style="color:#1f2933;"></b></div>
+    <table style="width:100%; border-collapse: collapse; font-size:14px;">
+      <thead>
+        <tr style="text-align:left; border-bottom:1px solid #d9e2ec;">
+          <th style="padding:6px 4px;">เมนู</th>
+          <th style="padding:6px 4px;">รหัสเมนู</th>
+          <th style="padding:6px 4px;">สิทธิ์เข้าถึง</th>
+        </tr>
+      </thead>
+      <tbody id="menu-rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+  #perm-demo-root .role-btn {
+    flex: 1;
+    min-width: 120px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #d9e2ec;
+    background: #f8fafc;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+    transition: all .15s ease;
+  }
+  #perm-demo-root .role-btn.active {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: white;
+  }
+  #perm-demo-root .role-btn:hover { border-color: #1d4ed8; }
+</style>
+
+<script>
+(function () {
+  // ==== เนื้อหาเดียวกับ PERMISSION_MATRIX ในไฟล์ Permissions.gs ====
+  var PERMISSION_MATRIX = {
+    admin:   ['dashboard', 'manage_users', 'edit_grades', 'view_grades'],
+    teacher: ['dashboard', 'edit_grades', 'view_grades'],
+    student: ['dashboard', 'view_grades']
+  };
+  var MENU_LABELS = {
+    dashboard:    'แดชบอร์ด (Dashboard)',
+    manage_users: 'จัดการบัญชีผู้ใช้ (Manage Users)',
+    edit_grades:  'แก้ไขคะแนน/เกรด (Edit Grades)',
+    view_grades:  'ดูคะแนน/เกรด (View Grades)'
+  };
+  var ALL_MENUS = Object.keys(MENU_LABELS);
+
+  // 👉 ลองเปลี่ยนค่านี้เป็น 'admin' / 'teacher' / 'student' แล้วกด Enter ในคอนโซล หรือกดปุ่มด้านบนแทนก็ได้
+  var currentUser = { username: 'somchai', role: 'teacher' };
+
+  function hasPermission(role, menuKey) {
+    var allowed = PERMISSION_MATRIX[role] || [];
+    return allowed.indexOf(menuKey) > -1;
+  }
+
+  function render() {
+    document.getElementById('code-view').textContent =
+      "var currentUser = { username: '" + currentUser.username + "', role: '" + currentUser.role + "' };\n\n" +
+      "hasPermission(currentUser.role, 'manage_users'); // -> " + hasPermission(currentUser.role, 'manage_users');
+
+    document.getElementById('role-label').textContent = currentUser.username + '  (role: ' + currentUser.role + ')';
+
+    var rows = ALL_MENUS.map(function (key) {
+      var allowed = hasPermission(currentUser.role, key);
+      var badge = allowed
+        ? '<span style="color:#166534; background:#dcfce7; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600;">✔ อนุญาต</span>'
+        : '<span style="color:#991b1b; background:#fee2e2; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600;">✘ ไม่อนุญาต</span>';
+      return '<tr style="border-bottom:1px solid #f0f4f8;">' +
+        '<td style="padding:8px 4px;">' + MENU_LABELS[key] + '</td>' +
+        '<td style="padding:8px 4px; font-family:monospace; color:#64748b;">' + key + '</td>' +
+        '<td style="padding:8px 4px;">' + badge + '</td>' +
+        '</tr>';
+    }).join('');
+    document.getElementById('menu-rows').innerHTML = rows;
+
+    document.querySelectorAll('.role-btn').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-role') === currentUser.role);
+    });
+  }
+
+  document.querySelectorAll('.role-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      currentUser.role = btn.getAttribute('data-role');
+      currentUser.username = { admin: 'ผู้ดูแลระบบ', teacher: 'somchai', student: 'dek_dee' }[currentUser.role];
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
